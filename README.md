@@ -24,6 +24,16 @@ Worship Lyrics reads the live slide from ProPresenter and turns the song into a 
 3. Check the menu bar for **NDI ○**. The app has no window and no Dock icon; that menu bar item is the whole app.
 4. To start it automatically: **System Settings → General → Login Items**, add Worship Lyrics.
 
+### On Windows (experimental)
+
+There is no download yet: [build the installer](#building-the-app) on a Windows 10 or 11 PC (64-bit).
+
+1. Run **Worship-Lyrics-Setup-x64.exe**. It installs for the current user, without administrator rights. The installer isn't signed, so SmartScreen may warn: **More info → Run anyway**.
+2. If Windows Firewall asks, allow **private networks**.
+3. The app is a dot in the notification area (it may be behind the **^** arrow): gray means nothing is receiving, green means ProPresenter is, amber means another app already uses the name. Click it for the settings page, **Start with Windows** and **Quit**.
+
+It uses the NDI library that comes with ProPresenter, so there is nothing else to install. Fonts chosen on a Mac may not exist on Windows; pick one that does on the settings page. The design is kept in `%APPDATA%\Worship Lyrics\settings.json`.
+
 ## 2. Set up ProPresenter (once)
 
 1. **Network:** Settings → Network → turn on **Enable Network** and set the port to **57807**.
@@ -265,6 +275,8 @@ Then open `http://localhost:8080/?host=127.0.0.1&port=1025&debug=1`.
    cd ndi-sender && npm run build
    ```
    This makes `ndi-sender/dist/Worship Lyrics-darwin-arm64/Worship Lyrics.app`, and `Worship Lyrics-arm64.zip` next to it. For Intel Macs, use `npm run build -- x64`, or `npm run build -- universal` for one app that runs on both.
+
+**On Windows,** the same two commands make `ndi-sender/dist/Worship-Lyrics-Setup-x64.exe` (the first build downloads electron-builder). If NDI Tools is installed, or `NDI_LIB` is set, that NDI library is copied into the app. Otherwise the app looks for the one in ProPresenter's folder when it runs.
 
 While working on the code, `npm start` in `ndi-sender/` runs it without building.
 

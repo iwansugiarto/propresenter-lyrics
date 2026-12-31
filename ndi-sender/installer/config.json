@@ -1,0 +1,16 @@
+{
+  "appId": "local.worship-lyrics.ndi",
+  "productName": "Worship Lyrics",
+  "npmRebuild": false,
+  "directories": { "output": "dist", "buildResources": "installer" },
+  "win": { "icon": "installer/icon.ico" },
+  "nsis": {
+    "artifactName": "Worship-Lyrics-Setup-x64.${ext}",
+    "oneClick": false,
+    "perMachine": false,
+    "allowElevation": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "include": "installer/uninstall.nsh"
+  }
+}

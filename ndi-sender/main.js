@@ -5,7 +5,7 @@
 //   npm start -- --name "Lyrics" --fps 30 --width 3840 --height 2160 --url "http://localhost:8080/?style=space"
 //
 // It starts the repo's serve.mjs itself when nothing is answering at --url on this machine.
-// `npm run build` packages it as "Worship Lyrics.app" (see build.js).
+// `npm run build` packages it as "Worship Lyrics.app", or as an installer on Windows (see build.js).
 //
 // How it stays smooth (the same approach as OBS's browser source + NDI plugin):
 //   - Chromium renders the page on the GPU, offscreen, and hands over each new frame.
@@ -15,7 +15,6 @@
 
 const { app, BrowserWindow, Tray, Menu, nativeImage, shell, dialog, powerSaveBlocker } = require('electron');
 const { Worker } = require('node:worker_threads');
-const { copySurface } = require('./iosurface');
 const { fork } = require('node:child_process');
 const path = require('node:path');
 const http = require('node:http');
@@ -30,13 +29,16 @@ function arg(name, fallback) {
   const env = process.env['LYRICS_NDI_' + name.toUpperCase()];
   return env !== undefined ? env : fallback;
 }
+const MAC = process.platform === 'darwin';
+const { copySurface } = MAC ? require('./iosurface') : {};
+
 const OPT = {
   url: arg('url', 'http://localhost:8090/'),
-  name: arg('name', 'Lyrics'),   // ProPresenter sees "<this Mac's name> (Lyrics)"; same name OBS used
+  name: arg('name', 'Lyrics'),   // ProPresenter sees "<this computer's name> (Lyrics)"; same name OBS used
   width: Number(arg('width', 1920)),
   height: Number(arg('height', 1080)),
   fps: Number(arg('fps', 60)),
-  capture: arg('capture', 'texture'),   // 'texture' (GPU, smoother) or 'bitmap'
+  capture: MAC ? arg('capture', 'texture') : 'bitmap',   // 'texture' (GPU, smoother; Mac only) or 'bitmap'
   verbose: process.argv.includes('--verbose'),
 };
 const pageUrl = new URL(OPT.url);
@@ -50,6 +52,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // One copy per NDI source name (two different names, e.g. two outputs, can run side by side).
 app.setPath('userData', path.join(app.getPath('appData'), 'worship-lyrics-ndi', OPT.name.replace(/[^\w.-]+/g, '_')));
+if (!MAC) app.setAppUserModelId('local.worship-lyrics.ndi');   // also names the "Start with Windows" entry (the uninstaller removes it)
 if (!app.requestSingleInstanceLock()) { log(`"${OPT.name}" is already running`); app.exit(0); }
 
 /* ---------------------------------------------------------------- lyrics server */
@@ -66,7 +69,7 @@ function ping(url) {
 
 // Which lyrics server to run, and where it keeps the saved look:
 //   - the built app: its own copy of the page in site/, with the look in
-//     ~/Library/Application Support/Worship Lyrics (seeded from the look saved where it was built)
+//     ~/Library/Application Support/Worship Lyrics, or %APPDATA%\Worship Lyrics on Windows (seeded from the look saved where it was built)
 //   - npm start: the repo folder above this one, with the look in the repo's settings.json
 //   - LYRICS_ROOT overrides the folder in both cases
 function serverSetup() {
@@ -206,7 +209,20 @@ function startWorker() {
   });
 }
 
-/* ---------------------------------------------------------------- menu bar */
+/* ---------------------------------------------------------------- menu bar / notification area */
+
+// The Mac menu bar shows text ("NDI ● 1"). Windows only shows an icon, so there the state is a dot:
+// green = someone is receiving, gray = nobody is, amber = the NDI name is taken.
+function dotIcon([r, g, b]) {
+  const n = 32, px = Buffer.alloc(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const a = Math.max(0, Math.min(1, 13.5 - Math.hypot(x - 15.5, y - 15.5)));   // soft edge
+    px.set([b * a, g * a, r * a, 255 * a].map(Math.round), (y * n + x) * 4);
+  }
+  return nativeImage.createFromBitmap(px, { width: n, height: n, scaleFactor: 2 });
+}
+const DOTS = MAC ? null : { on: dotIcon([46, 190, 90]), off: dotIcon([150, 150, 150]), error: dotIcon([240, 160, 20]) };
+let shownMenu = null;
 
 let lastPaintCount = Date.now();
 function refreshTray() {
@@ -217,17 +233,24 @@ function refreshTray() {
   const { sendFps, late, torn, receivers } = status;
   if (OPT.verbose || late) log(`sending ${sendFps} fps, page drew ${paintFps} fps (${copyMs} ms per frame copy), ${receivers} receiver(s)` + (late ? `, ${late} late` : '') + (torn ? `, ${torn} retried` : ''));
   if (!tray) return;
-  tray.setTitle(sendError ? 'NDI ⚠' : receivers ? `NDI ● ${receivers}` : 'NDI ○');
+  if (MAC) tray.setTitle(sendError ? 'NDI ⚠' : receivers ? `NDI ● ${receivers}` : 'NDI ○');
+  else tray.setImage(sendError ? DOTS.error : receivers ? DOTS.on : DOTS.off);
   tray.setToolTip(`${OPT.name}: ${receivers} receiver(s)`);
+  // Replacing the menu closes it if it's open on Windows, so there only when something in it changed.
+  const startsAtLogin = !MAC && app.isPackaged && app.getLoginItemSettings().openAtLogin;
+  const key = JSON.stringify([sendError, receivers, MAC ? sendFps : 0, startsAtLogin]);
+  if (!MAC && key === shownMenu) return;
+  shownMenu = key;
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `NDI source: ${OPT.name}`, enabled: false },
     ...(sendError ? [{ label: `⚠ "${OPT.name}" is in use by another app (OBS?). Waiting for it to stop…`, enabled: false }] : []),
     { label: `${OPT.width}×${OPT.height} at ${OPT.fps} fps`, enabled: false },
-    { label: `Receivers: ${receivers}   Sending: ${sendFps} fps`, enabled: false },
+    { label: `Receivers: ${receivers}` + (MAC ? `   Sending: ${sendFps} fps` : ''), enabled: false },
     { label: `Page: ${pageUrl.href}`, enabled: false },
     { type: 'separator' },
     { label: 'Open Settings Page', click: () => shell.openExternal(pageUrl.origin + '/settings.html') },
     { label: 'Reload Lyrics Page', click: () => win && win.webContents.reloadIgnoringCache() },
+    ...(!MAC && app.isPackaged ? [{ label: 'Start with Windows', type: 'checkbox', checked: startsAtLogin, click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }) }] : []),
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
     { type: 'separator' },
@@ -251,14 +274,17 @@ app.whenReady().then(async () => {
   // timers and rendering to a crawl. A video source has to run at full speed.
   powerSaveBlocker.start('prevent-app-suspension');
   log(`${ndi.ndiVersion()} (${ndi.libPath})`);
-  // Two sources with one name on one Mac clash (typically OBS still sending "Lyrics").
+  // Two sources with one name on one computer clash (typically OBS still sending "Lyrics").
   const clash = ndi.listSources(1500).find((n) => n.endsWith(`(${OPT.name})`) && n.split(' (')[0].toLowerCase() === os.hostname().split('.')[0].toLowerCase());
   if (clash) log(`warning: "${clash}" is already on the network (OBS still sending it?). This feed starts as soon as that one stops, or pass --name to use another name.`);
   await ensureServer();
   startWorker();
   log(`sending "${OPT.name}" at ${OPT.width}x${OPT.height}, ${OPT.fps} fps, from ${pageUrl.href}`);
   createWindow();
-  tray = new Tray(nativeImage.createEmpty());
+  // On Windows, opening the app again (it has no window) shows its settings.
+  if (!MAC) app.on('second-instance', () => shell.openExternal(pageUrl.origin + '/settings.html'));
+  tray = new Tray(MAC ? nativeImage.createEmpty() : DOTS.off);
+  if (!MAC) tray.on('click', () => tray.popUpContextMenu());
   refreshTray();
 });
 
