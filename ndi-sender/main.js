@@ -189,8 +189,33 @@ function createWindow() {
     log('page renderer stopped:', d.reason, '; reloading');
     setTimeout(() => win && !win.isDestroyed() && win.loadURL(pageUrl.href), 500);
   });
-  win.webContents.on('console-message', (e) => { if (OPT.verbose) log('page:', e.message); });
+  win.webContents.on('did-start-loading', () => setLink(null));
+  win.webContents.on('console-message', (e) => {
+    if (OPT.verbose) log('page:', e.message);
+    if (!e.message.startsWith('[lyrics-link] ')) return;
+    try { setLink(JSON.parse(e.message.slice('[lyrics-link] '.length))); } catch {}
+  });
   win.loadURL(pageUrl.href);
+}
+
+// Whether the page is getting slides from ProPresenter, as the page reports it: { state, host, port },
+// or null when it hasn't said (not loaded, or an older page on another server).
+// A short drop is normal while the page reconnects, so it only counts as down after a few seconds.
+const LINK_GRACE_MS = 5000;
+let link = null, linkSince = 0;
+function setLink(next) {
+  if ((next && next.state) !== (link && link.state)) linkSince = Date.now();
+  if (next && (!link || next.state !== link.state)) log(`ProPresenter at ${next.host}:${next.port}: ${next.state}`);
+  link = next;
+  refreshTray();
+}
+const linkDown = () => !!link && link.state === 'searching' && Date.now() - linkSince >= LINK_GRACE_MS;
+function linkLabels() {
+  if (!link) return ['ProPresenter: status unknown'];
+  if (link.state === 'mock') return ['ProPresenter: not used (mock mode)'];
+  if (link.state === 'connected') return ['ProPresenter: connected'];
+  if (!linkDown()) return ['ProPresenter: connecting…'];
+  return [`⚠ ProPresenter: not connected (${link.host}, port ${link.port})`, `     In ProPresenter: Settings → Network → Enable Network, port ${link.port}`];
 }
 
 function startWorker() {
@@ -212,7 +237,8 @@ function startWorker() {
 /* ---------------------------------------------------------------- menu bar / notification area */
 
 // The Mac menu bar shows text ("NDI ● 1"). Windows only shows an icon, so there the state is a dot:
-// green = someone is receiving, gray = nobody is, amber = the NDI name is taken.
+// green = someone is receiving, gray = nobody is, amber = the NDI name is taken, or someone is
+// receiving but no slides come in from ProPresenter (the Mac shows "NDI ⚠" for both).
 function dotIcon([r, g, b]) {
   const n = 32, px = Buffer.alloc(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -233,12 +259,14 @@ function refreshTray() {
   const { sendFps, late, torn, receivers } = status;
   if (OPT.verbose || late) log(`sending ${sendFps} fps, page drew ${paintFps} fps (${copyMs} ms per frame copy), ${receivers} receiver(s)` + (late ? `, ${late} late` : '') + (torn ? `, ${torn} retried` : ''));
   if (!tray) return;
-  if (MAC) tray.setTitle(sendError ? 'NDI ⚠' : receivers ? `NDI ● ${receivers}` : 'NDI ○');
-  else tray.setImage(sendError ? DOTS.error : receivers ? DOTS.on : DOTS.off);
-  tray.setToolTip(`${OPT.name}: ${receivers} receiver(s)`);
+  const problem = sendError || (receivers && linkDown());
+  if (MAC) tray.setTitle(problem ? 'NDI ⚠' : receivers ? `NDI ● ${receivers}` : 'NDI ○');
+  else tray.setImage(problem ? DOTS.error : receivers ? DOTS.on : DOTS.off);
+  const linkText = linkLabels();
+  tray.setToolTip(`${OPT.name}: ${receivers} receiver(s)` + (linkDown() ? ', ProPresenter not connected' : ''));
   // Replacing the menu closes it if it's open on Windows, so there only when something in it changed.
   const startsAtLogin = !MAC && app.isPackaged && app.getLoginItemSettings().openAtLogin;
-  const key = JSON.stringify([sendError, receivers, MAC ? sendFps : 0, startsAtLogin]);
+  const key = JSON.stringify([sendError, receivers, MAC ? sendFps : 0, startsAtLogin, linkText]);
   if (!MAC && key === shownMenu) return;
   shownMenu = key;
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -246,6 +274,7 @@ function refreshTray() {
     ...(sendError ? [{ label: `⚠ "${OPT.name}" is in use by another app (OBS?). Waiting for it to stop…`, enabled: false }] : []),
     { label: `${OPT.width}×${OPT.height} at ${OPT.fps} fps`, enabled: false },
     { label: `Receivers: ${receivers}` + (MAC ? `   Sending: ${sendFps} fps` : ''), enabled: false },
+    ...linkText.map((label) => ({ label, enabled: false })),
     { label: `Page: ${pageUrl.href}`, enabled: false },
     { type: 'separator' },
     { label: 'Open Settings Page', click: () => shell.openExternal(pageUrl.origin + '/settings.html') },

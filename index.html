@@ -253,6 +253,14 @@ function setStatus(text, color) {
   if (C.showStatus) statusEl.classList.add('show');
 }
 
+// Tells the NDI app whether slides are coming in, for its menu (it reads the page's console messages).
+let linkState = '';
+function reportLink(state) {   // 'connected', 'searching' or 'mock'
+  if (state === linkState) return;
+  linkState = state;
+  console.log('[lyrics-link]', JSON.stringify({ state, host: C.host, port: C.port }));
+}
+
 /* ---------------------------------------------------------------- view */
 
 const view = {
@@ -840,6 +848,7 @@ class ProPresenter {
   async start() {
     for (;;) {
       setStatus(`Looking for ProPresenter at ${C.host}:${C.port}…`, '#fa0');
+      reportLink('searching');
       this.base = await this.resolveBase();
       if (!this.base) { await sleep(3000); continue; }
       try {
@@ -854,8 +863,8 @@ class ProPresenter {
     }
   }
 
-  async get(path) {
-    const r = await fetch(this.base + path, { cache: 'no-store' });
+  async get(path, timeoutMs) {
+    const r = await fetch(this.base + path, { cache: 'no-store', signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined });
     if (r.status === 204) return null;
     if (!r.ok) throw new Error(`${path} -> HTTP ${r.status}`);
     return r.json();
@@ -930,7 +939,7 @@ class ProPresenter {
         // An answer is stale if the stream delivered something newer while it was on its way: acting on
         // it would jump back to the previous slide (or song) and then forward again on the next poll.
         const sent = performance.now();
-        const idx = await this.get('/v1/presentation/slide_index');
+        const idx = await this.get('/v1/presentation/slide_index', 5000);   // no answer at all counts as a failure too
         fails = 0;
         const pi = idx && idx.presentation_index;
         const flat = pi ? Number(pi.index) : null;
@@ -954,6 +963,7 @@ class ProPresenter {
       });
       if (!res.ok || !res.body) throw new Error('status/updates -> HTTP ' + res.status);
       setStatus(statusEl.textContent.replace(/ · .*$/, '') + ' · live stream', '#3c6');
+      reportLink('connected');
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       const parser = new JSONStream((m) => { got++; this.onUpdate(m); });
@@ -978,7 +988,8 @@ class ProPresenter {
     setStatus(statusEl.textContent.replace(/ · .*$/, '') + ` · polling ${C.pollMs}ms`, '#3c6');
     let lastIdx = '', tick = 0;
     for (;;) {
-      const idx = await this.get('/v1/presentation/slide_index');   // throws on disconnect -> reconnect
+      const idx = await this.get('/v1/presentation/slide_index', 5000);   // throws on disconnect -> reconnect
+      reportLink('connected');
       const key = JSON.stringify(idx);
       if (key !== lastIdx) { lastIdx = key; this.onIndex(idx); }
       if (++tick % Math.max(1, Math.round(3000 / C.pollMs)) === 0) {
@@ -1029,6 +1040,7 @@ class MockSource {
   get cur() { return this.songs[this.song]; }
   start() {
     setStatus('Mock mode', '#69f');
+    reportLink('mock');
     if (!PREVIEW) this.showHint();
     this.loadSong(0);
     if (C.mockIntervalMs > 0) setInterval(() => { if (!this.paused) this.next(); }, C.mockIntervalMs);
