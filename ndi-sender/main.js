@@ -300,7 +300,13 @@ app.on('before-quit', (e) => {
   if (!worker) return app.exit(0);
   Atomics.store(ctrl, STOP, 1);
   Atomics.notify(ctrl, COUNT);
-  const done = () => app.exit(0);
+  const done = () => {
+    if (MAC) return app.exit(0);
+    // On Windows the NDI library crashes in a normal process exit once a source has been closed. The
+    // source is closed by now, so end the process without that step (and remove the tray icon first).
+    if (tray) tray.destroy();
+    process.kill(process.pid, 'SIGKILL');
+  };
   worker.once('exit', done);
   setTimeout(done, 1000);
 });
