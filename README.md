@@ -30,7 +30,7 @@ You need a Windows 10 or 11 PC (64-bit) and `Worship-Lyrics-Setup-x64.exe` from 
 
 1. Run **Worship-Lyrics-Setup-x64.exe**. It installs for the current user, without administrator rights. The installer isn't signed, so SmartScreen may warn: **More info → Run anyway**.
 2. If Windows Firewall asks, allow **private networks**.
-3. The app is a dot in the notification area (it may be behind the **^** arrow): gray means nothing is receiving, green means ProPresenter is, amber means another app already uses the name. Click it for the settings page, **Start with Windows** and **Quit**.
+3. The app is a dot in the notification area (it may be behind the **^** arrow): gray means nothing is receiving, green means ProPresenter is, amber means something needs attention: the slides aren't coming in from ProPresenter, or another app already uses the name. The menu says which. Click it for the settings page, **Start with Windows** and **Quit**.
 
 It uses the NDI library that comes with ProPresenter, so there is nothing else to install. Fonts chosen on a Mac may not exist on Windows; pick one that does on the settings page. The design is kept in `%APPDATA%\Worship Lyrics\settings.json`.
 
@@ -40,7 +40,7 @@ It uses the NDI library that comes with ProPresenter, so there is nothing else t
 2. **Video input:** Settings → Inputs → Video Inputs → add an **NDI** input. Pick **<this Mac's name> (Lyrics)** and set **Alpha Type** to **Straight**. Name it "Lyrics NDI".
 3. **Prop:** make a prop called "Lyrics View". Add a full-screen **Video Input** object set to Lyrics NDI.
 4. **Look:** make a look called "Lyrics View". On the audience screens, turn the **Slide** layer off and **Props** on.
-5. **Check:** turn on the Lyrics View prop. The menu bar item changes to **NDI ● 1**, meaning ProPresenter is receiving.
+5. **Check:** turn on the Lyrics View prop. The menu bar item changes to **NDI ● 1**, meaning ProPresenter is receiving. Its menu should also say **ProPresenter: connected**, meaning the slides are coming in. **NDI ⚠** means something needs attention; the menu says what.
 
 If ProPresenter must use a different port, quit the app and start it from Terminal with that port:
 
@@ -95,7 +95,7 @@ Hover over any setting, or its **?**, to see what it does. Fonts must be install
 | Problem | Fix |
 |---|---|
 | No "(Lyrics)" source to pick in ProPresenter | Check that **NDI ○** is in the menu bar. If its menu says the name is in use, close the other app sending NDI as "Lyrics". |
-| The feed shows but no lyrics appear | Check Enable Network is on with port 57807. Then menu bar → **Reload Lyrics Page**. |
+| **NDI ⚠** or an amber dot, or the feed shows but no lyrics appear | Open the app's menu. If it says **ProPresenter: not connected**, check that Enable Network is on with the port shown there. If it says **connected**, click **Reload Lyrics Page**. |
 | Menu bar stays at **NDI ○** | ProPresenter isn't using the feed. Check the video input and that the prop is on. |
 | A title slide shows up as lyrics | Name its group or label **Title**. |
 
