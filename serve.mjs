@@ -59,6 +59,7 @@ const ALLOWED = {
   slideChange: str(/^(scroll|crossfade|build)$/), crossfadeMs: num(0, 10000),
   longJump: str(/^(scroll|fade)$/), titleChange: str(/^(line|card)$/),
   sectionNotes: str(/^(off|id|group)$/), noteSize: num(0.1, 5), noteOpacity: num(0, 1),
+  notation: str(/^(on|off)$/), notationFont: str(/^[\w\s"',.\-]{1,200}$/),
   titleSize: num(0.1, 5), creditSize: num(0.1, 5), creditOpacity: num(0, 1),
   buildInMs: num(0, 10000), buildOutMs: num(0, 10000), buildStagger: num(0, 5000),
   blankSlides: str(/^(hide|space)$/), blankHeight: str(LENGTH),

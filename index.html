@@ -55,6 +55,13 @@
   /* title card: the first line is the title, the rest are credits */
   .line .card-title { display: block; font-size: calc(1em * var(--title-size, 1)); }
   .line .card-credits { display: block; font-size: calc(1em * var(--credit-size, 0.5)); opacity: var(--credit-o, 0.75); margin-top: 0.5em; text-wrap: balance; }
+  /* number notation: rows keep the spaces and tabs that line notes up with beat lines and syllables */
+  .line .notation { display: inline-block; text-align: left; white-space: pre; letter-spacing: 0; text-transform: none; tab-size: 1em; }
+  .line .notation > span { display: block; line-height: 1.05; }
+  .line .notation > span:not(.num) + .num { margin-top: 0.3em; }
+  .line .notation .num, .line .notation .num .piece { font-family: var(--notation-font), var(--font); font-weight: 400; }
+  .line .notation .num { font-size: 0.95em; line-height: 0.92; }
+  .line .notation .who { font-family: var(--font); font-weight: var(--weight); }
   .line.spacer { height: var(--blank-h, 2em); }   /* a blank slide kept as empty space */
   .line.above { color: var(--above); }
   .line.below { color: var(--below); }
@@ -155,7 +162,7 @@ function applyStyle() {
   const r = document.documentElement.style;
   const set = (k, v) => r.setProperty(k, String(v));
   set('--bg', C.background);
-  set('--font', C.fontFamily); set('--weight', C.fontWeight); set('--size', C.fontSize);
+  set('--notation-font', C.notationFont); set('--font', C.fontFamily); set('--weight', C.fontWeight); set('--size', C.fontSize);
   set('--lh', C.lineHeight); set('--ls', C.letterSpacing); set('--tt', C.textTransform);
   set('--align', C.textAlign); set('--origin', C.textAlign === 'center' ? 'center' : C.textAlign === 'right' ? 'right' : 'left');
   set('--max-w', C.maxWidth); set('--pad-x', C.paddingX); set('--gap', C.slideGap); set('--blank-h', C.blankHeight || '2em');
@@ -180,7 +187,7 @@ applyStyle();
 /** Apply a new look (from the settings page) without reloading or losing the current slide. */
 function applyLook(look) {
   const base = window.LYRICS_CONFIG || {};
-  const blanksWere = C.blankSlides, piecesWere = pieceMode(), titlesWere = C.titleChange, notesWere = C.sectionNotes;
+  const blanksWere = C.blankSlides, piecesWere = pieceMode(), titlesWere = C.titleChange, notesWere = C.sectionNotes, notationWas = C.notation;
   for (const k of Object.keys(look || {})) {
     if (URL_KEYS.has(k) || !(k in base)) continue;   // URL parameters still win; ignore unknown keys
     C[k] = look[k];
@@ -189,7 +196,7 @@ function applyLook(look) {
   applyStyle();
   // blank slides switched between hidden and kept as space, or the text is split differently for
   // builds, a title card or section notes: the column's lines change, so rebuild it
-  if ((C.blankSlides !== blanksWere || pieceMode() !== piecesWere || C.titleChange !== titlesWere || C.sectionNotes !== notesWere) && view.pres && !view.building) setTimeout(rebuildColumn, 0);
+  if ((C.blankSlides !== blanksWere || pieceMode() !== piecesWere || C.titleChange !== titlesWere || C.sectionNotes !== notesWere || C.notation !== notationWas) && view.pres && !view.building) setTimeout(rebuildColumn, 0);
   // let the browser restyle, then re-centre the active line (font size/spacing change its position)
   requestAnimationFrame(() => layout(true));
   if (document.fonts) document.fonts.ready.then(() => layout(true));
@@ -270,6 +277,17 @@ function cleanText(t) {
   return String(t || '')
     .replace(/\r\n?/g, '\n').replace(/[\u2028\u2029\v]/g, '\n')
     .split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+}
+
+/* ---- Number notation (not angka). ProPresenter sends the words of a slide but not its fonts, so the rows are
+   recognised by what is in them: notes with bar lines, and the beat lines drawn above them. */
+const NOTE_ROW = /^(\s*\p{L}+[ :]*\t)?([\s\d.|<>(){}:\\\/'-]+)$/u;      // may start with who sings it: "Umat<tab>1 . 2 |"
+const isNoteRow = (row) => { const m = NOTE_ROW.exec(row); return !!m && m[2].includes('|') && (m[2].match(/[0-7]/g) || []).length >= 3; };
+const isBeatRow = (row) => /^[\s_=]*[_=][\s_=]*$/.test(row);
+/** The slide's rows with their own spacing, or null when it has no notation. */
+function notationRows(t) {
+  const rows = String(t || '').replace(/\r\n?/g, '\n').replace(/[\u2028\u2029\v]/g, '\n').split('\n').map((l) => l.trimEnd()).filter(Boolean);
+  return rows.some(isNoteRow) ? rows : null;
 }
 
 function isHidden(slide, flat) {
@@ -361,6 +379,40 @@ function fillLine(el, text, isCard = false) {
     el.append(p); pieces.push(p);
   }
   return pieces;
+}
+
+/** Put a slide with number notation in its line. With builds on, each row is one piece. */
+function fillNotation(el, rows) {
+  const box = document.createElement('span'), pieces = [], builds = !!pieceMode();
+  box.className = 'notation';
+  // One tab per row is a column ("Umat<tab>1 . 2"), so it must clear the longest name before it.
+  const names = rows.map((r) => r.split('\t')).filter((p) => p.length === 2 && p[0].trim()).map((p) => p[0].trimEnd().length);
+  if (names.length && rows.every((r) => r.split('\t').length <= 2)) box.style.tabSize = (Math.max(...names) * 0.55 + 0.5).toFixed(2) + 'em';
+  for (const r of rows) {
+    const row = box.appendChild(document.createElement('span')), to = builds ? row.appendChild(document.createElement('span')) : row;
+    if (builds) { to.className = 'piece'; pieces.push(to); }
+    const notes = isNoteRow(r), who = notes && NOTE_ROW.exec(r)[1];
+    if (notes || isBeatRow(r)) row.className = 'num';
+    if (who) { const w = to.appendChild(document.createElement('span')); w.className = 'who'; w.textContent = who.trimEnd(); }
+    to.append(who ? r.slice(who.trimEnd().length) : r);
+  }
+  el.append(box);
+  return pieces;
+}
+/** Notation can't wrap without losing its alignment, so a slide that is too wide gets smaller letters instead. */
+function fitNotation() {
+  const key = [innerWidth, innerHeight, C.fontSize, C.fontFamily, C.notationFont, C.maxWidth, C.paddingX, C.style, !document.fonts || document.fonts.status].join();
+  for (const ln of view.lines) {
+    const box = ln.notation && ln.el.querySelector('.notation');
+    if (!box || ln.fitted === key) continue;
+    ln.fitted = key; box.style.fontSize = '';
+    const probe = document.createElement('div');       // what max-width comes to in px
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--max-w)';
+    stage.append(probe);
+    const room = Math.min(probe.offsetWidth, innerWidth * 0.94), need = box.scrollWidth;
+    probe.remove();
+    if (need > room) box.style.fontSize = (room / need * 0.99).toFixed(3) + 'em';
+  }
 }
 
 /** What to call a section on screen, from its group name in ProPresenter ('' = no note). */
@@ -478,7 +530,7 @@ function renderPresentation(pres, ppIndex, live) {
   const groups = arrangedGroups(pres);
   for (const [section, g] of groups.entries()) {
     for (const s of g.slides || []) {
-      slides.push({ text: cleanText(s.text), enabled: s.enabled, label: s.label || '', group: g.name || '', section });
+      slides.push({ text: cleanText(s.text), rows: notationRows(s.text), enabled: s.enabled, label: s.label || '', group: g.name || '', section });
     }
   }
   const arranged = !!groups.arranged;
@@ -513,11 +565,12 @@ function renderPresentation(pres, ppIndex, live) {
       if (isHidden(s, i)) return;
       const el = document.createElement('div');
       el.className = s.text ? 'line' : 'line spacer';
-      const pieces = fillLine(el, s.text, i < cardSlides());
+      const notation = C.notation === 'on' && i >= cardSlides() ? s.rows : null;
+      const pieces = notation ? fillNotation(el, notation) : fillLine(el, s.text, i < cardSlides());
       const note = s.text && s.section !== noted && i >= cardSlides() ? sectionNote(s.group) : '';
       if (note) { addNote(el, note, pieces); noted = s.section; }
       column.appendChild(el);
-      view.lines.push({ el, flat: i, spacer: !s.text, pieces, on: false, build: null });
+      view.lines.push({ el, flat: i, spacer: !s.text, notation: !!notation, pieces, on: false, build: null });
     });
     // map every flat index to a visible line (hidden slides point at the nearest previous visible line)
     view.flatToLine = slides.map((_, i) => {
@@ -616,6 +669,7 @@ function layout(instant, distance = 1, fresh = false) {
   if (!lines.length || view.swapping) return;      // the old song is on its way out: leave it alone
   if (view.jump) { view.jump.fresh = view.jump.fresh || fresh; return; }   // landJump lays it out
   const active = lines[view.lineIndex] || lines[0];
+  fitNotation();
   const style = currentStyle();
   const world = style && LyricsEffects.places(style, lines.length, { vh, vw, perspective: vh(C.spacePerspective) }, C, lineSizes(lines));
   if (style && !world) applyStyle();               // it just failed: back to the column's own CSS

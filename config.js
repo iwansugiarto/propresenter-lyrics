@@ -100,6 +100,11 @@ window.LYRICS_CONFIG = {
   noteSize: 0.4,
   noteOpacity: 0.7,
 
+  // Number notation (not angka): slides with rows like "1 2 | 3 . 5 |" keep their own spacing and draw those
+  // rows, and the beat lines above them, in a notation font. The font must be installed on this computer.
+  notation: 'off',        // 'on' or 'off'
+  notationFont: 'NotAngka2',
+
   // Text build-in / build-out: how the words arrive when lyrics appear (start of a song, after a blank slide
   // or a clear), and leave when they end. With slideChange: 'build' they also play on every slide; the build-out
   // then plays while the next slide builds in (ProPresenter only tells us once the slide has changed).
