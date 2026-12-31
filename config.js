@@ -124,7 +124,7 @@ window.LYRICS_CONFIG = {
   // Which ProPresenter slides to hide
   hideEmptySlides: true,
   hideDisabledSlides: true,
-  hideGroupPattern: '^(title|blank)$',   // regex (case-insensitive) on the group name
+  hideGroupPattern: '^title$',           // regex (case-insensitive) on the group name; empty slides are hidden anyway
   hideLabelPattern: '^(title|blank)$',   // regex (case-insensitive) on the slide label
   skipFirstSlide: false,                 // set true if your songs start with an unlabeled title slide
 

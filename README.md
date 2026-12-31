@@ -42,7 +42,7 @@ open -a "Worship Lyrics" --args --url "http://localhost:8080/?port=NNNN"
 
 Most songs work as they are. The lyrics follow the arrangement selected in ProPresenter.
 
-- **Title and blank slides:** name the group or slide label **Title** or **Blank** and it stays out of the lyrics. Empty and disabled slides are skipped too.
+- **Title and blank slides:** name the group **Title**, or label the slide **Title** or **Blank**, and it stays out of the lyrics. Empty and disabled slides are skipped too. A slide with words in a group named Blank is shown.
 - **A different look for one song (optional):** add the line `look: tunnel`, `look: space` or `look: column` to any slide's notes. A saved preset name works too, for example `look: Christmas`. Songs without the line use the main look. More in [Per-song looks](#per-song-looks-from-slide-notes).
 
 ## 4. Each service
@@ -232,7 +232,7 @@ How the page uses them:
 Hidden from the column:
 - Empty slides
 - Disabled slides
-- Slides whose group or label matches `^(title|blank)$`
+- Slides whose group matches `^title$` or whose label matches `^(title|blank)$`
 - The first slide, if `skipFirstSlide: true` (for songs whose title slide has no group or label)
 
 When the operator lands on a hidden slide, the column holds at the nearest earlier line and dims everything (`onHiddenSlide: 'dim'`, or `'hold'` to keep the last line lit). When ProPresenter is cleared, the column fades out (`onClear`).
