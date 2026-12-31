@@ -115,7 +115,7 @@ Everything below is for running from source, building the app, or changing the c
 
 1. Build the app on a Mac and on a Windows PC (see [Building the app](#building-the-app)): `cd ndi-sender && npm install && npm run build`.
 2. Rename `ndi-sender/dist/Worship Lyrics-arm64.zip` to `Worship-Lyrics-arm64.zip` (GitHub turns spaces in file names into dots).
-3. Create a release on GitHub and attach the zip, `ndi-sender/dist/Worship-Lyrics-Setup-x64.exe` and `docs/Worship Lyrics Setup Guide.pdf`.
+3. Create a release on GitHub and attach the zip, `ndi-sender/dist/Worship-Lyrics-Setup-x64.exe` and `docs/Worship Lyrics Setup Guide.pdf`. The guide is printed from `docs/setup-guide.html` (Chrome or Edge, Letter, no headers and footers); when it changes, print it again first.
 
 The build copies the repo's `settings.json`, if there is one, into the app as its starting design. Delete or move it before building to ship the defaults from `config.js` instead.
 
