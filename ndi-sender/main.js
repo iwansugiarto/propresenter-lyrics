@@ -31,7 +31,7 @@ function arg(name, fallback) {
   return env !== undefined ? env : fallback;
 }
 const OPT = {
-  url: arg('url', 'http://localhost:8080/'),
+  url: arg('url', 'http://localhost:8090/'),
   name: arg('name', 'Lyrics'),   // ProPresenter sees "<this Mac's name> (Lyrics)"; same name OBS used
   width: Number(arg('width', 1920)),
   height: Number(arg('height', 1080)),
