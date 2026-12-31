@@ -248,7 +248,7 @@ function dotIcon([r, g, b]) {
   return nativeImage.createFromBitmap(px, { width: n, height: n, scaleFactor: 2 });
 }
 const DOTS = MAC ? null : { on: dotIcon([46, 190, 90]), off: dotIcon([150, 150, 150]), error: dotIcon([240, 160, 20]) };
-let shownMenu = null;
+let shownMenu = null, menuOpen = false, menuTimer = null;
 
 let lastPaintCount = Date.now();
 function refreshTray() {
@@ -264,12 +264,13 @@ function refreshTray() {
   else tray.setImage(problem ? DOTS.error : receivers ? DOTS.on : DOTS.off);
   const linkText = linkLabels();
   tray.setToolTip(`${OPT.name}: ${receivers} receiver(s)` + (linkDown() ? ', ProPresenter not connected' : ''));
-  // Replacing the menu closes it if it's open on Windows, so there only when something in it changed.
+  // Replacing the menu can close it, or lose a click, while it's open. So only when something in it
+  // changed, and on the Mac, where the frame rate in it changes often, never while it's open.
   const startsAtLogin = !MAC && app.isPackaged && app.getLoginItemSettings().openAtLogin;
   const key = JSON.stringify([sendError, receivers, MAC ? sendFps : 0, startsAtLogin, linkText]);
-  if (!MAC && key === shownMenu) return;
+  if (key === shownMenu || menuOpen) return;
   shownMenu = key;
-  tray.setContextMenu(Menu.buildFromTemplate([
+  const menu = Menu.buildFromTemplate([
     { label: `NDI source: ${OPT.name}`, enabled: false },
     ...(sendError ? [{ label: `⚠ "${OPT.name}" is in use by another app (OBS?). Waiting for it to stop…`, enabled: false }] : []),
     { label: `${OPT.width}×${OPT.height} at ${OPT.fps} fps`, enabled: false },
@@ -284,7 +285,13 @@ function refreshTray() {
     { label: 'Quit', click: () => app.quit() },
     { type: 'separator' },
     { label: 'NDI® is a registered trademark of Vizrt NDI AB', click: () => shell.openExternal('https://ndi.video/') },
-  ]));
+  ]);
+  if (MAC) {
+    menu.on('menu-will-show', () => { clearTimeout(menuTimer); menuOpen = true; });
+    // A click can arrive just after the menu closes, so the menu stays in place a moment longer.
+    menu.on('menu-will-close', () => { menuTimer = setTimeout(() => { menuOpen = false; }, 300); });
+  }
+  tray.setContextMenu(menu);
 }
 
 /* ---------------------------------------------------------------- start / stop */
