@@ -12,7 +12,10 @@
 // converts the alpha, and sends.
 
 const { workerData, parentPort } = require('node:worker_threads');
-const { NdiSender, unpremultiply } = require('./ndi');
+const { NdiSender } = require('./ndi');
+const { unpremultiply } = require('./unpremultiply');
+
+if (process.platform === 'win32') require('./win-timing').useFineTimers();
 
 const { name, fps, width, height, slots, ctrlBuf } = workerData;
 const PUB = 0, STOP = 1, SEQ0 = 2, COUNT = 4;
@@ -24,7 +27,7 @@ let staging = Buffer.alloc(bytes);
 let sending = Buffer.alloc(bytes);            // starts fully transparent
 let lastCount = 0;
 
-// NDI won't create a second source with a name already in use on this Mac (typically OBS still
+// NDI won't create a second source with a name already in use on this computer (typically OBS still
 // sending "Lyrics"). Keep trying, so the feed takes over as soon as the other one stops.
 let sender = null;
 while (!sender && Atomics.load(ctrl, STOP) === 0) {
@@ -65,9 +68,11 @@ while (Atomics.load(ctrl, STOP) === 0) {
       lastCount = count;
     } else torn++;
   }
+  // Timed from the start of the send: sending takes a few ms, which would otherwise push the first
+  // repeat after each movement out by as much.
+  const now = performance.now();
   sender.sendVideo(sending, width, height);
   sent++;
-  const now = performance.now();
   // Repeats keep to a fixed grid (no drift from wake-up delays); real frames restart it.
   lastSend = lastWasRepeat ? Math.max(lastSend + frameMs, now - frameMs) : now;
   if (now - prev > frameMs * 1.75) late++;

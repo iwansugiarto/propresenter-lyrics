@@ -2,7 +2,7 @@
 
 Worship Lyrics reads the live slide from ProPresenter and turns the song into a smooth scrolling lyrics view. It sends that view back into ProPresenter as a live video feed (NDI) with a transparent background. The live line is bright and sharp, sung lines fade away, and upcoming lines wait below. It follows the operator forward, backward and back to a repeated chorus.
 
-**[Download the latest release](https://github.com/JoshNassar94/propresenter-lyrics/releases/latest)** · **[Setup guide (PDF)](docs/Worship%20Lyrics%20Setup%20Guide.pdf)**
+**[Download the latest release](https://github.com/iwansugiarto/propresenter-lyrics/releases/latest)** · **[Setup guide (PDF)](docs/Worship%20Lyrics%20Setup%20Guide.pdf)**
 
 ![Worship Lyrics following a song in its three styles: scrolling column, 3D space and zoom tunnel](docs/media/demo.gif)
 
@@ -15,7 +15,7 @@ Worship Lyrics reads the live slide from ProPresenter and turns the song into a 
 ## What you need
 
 - A Mac with Apple Silicon (M1 or newer), running ProPresenter 7.9.1 or newer
-- `Worship-Lyrics-arm64.zip` from the [latest release](https://github.com/JoshNassar94/propresenter-lyrics/releases/latest)
+- `Worship-Lyrics-arm64.zip` from the [latest release](https://github.com/iwansugiarto/propresenter-lyrics/releases/latest)
 
 ## 1. Install the app (once)
 
@@ -23,6 +23,16 @@ Worship Lyrics reads the live slide from ProPresenter and turns the song into a 
 2. Open it. macOS blocks it the first time. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
 3. Check the menu bar for **NDI ○**. The app has no window and no Dock icon; that menu bar item is the whole app.
 4. To start it automatically: **System Settings → General → Login Items**, add Worship Lyrics.
+
+### On Windows (experimental)
+
+You need a Windows 10 or 11 PC (64-bit) and `Worship-Lyrics-Setup-x64.exe` from the [latest release](https://github.com/iwansugiarto/propresenter-lyrics/releases/latest).
+
+1. Run **Worship-Lyrics-Setup-x64.exe**. It installs for the current user, without administrator rights. The installer isn't signed, so SmartScreen may warn: **More info → Run anyway**.
+2. If Windows Firewall asks, allow **private networks**.
+3. The app is a dot in the notification area (it may be behind the **^** arrow): gray means nothing is receiving, green means ProPresenter is, amber means another app already uses the name. Click it for the settings page, **Start with Windows** and **Quit**.
+
+It uses the NDI library that comes with ProPresenter, so there is nothing else to install. Fonts chosen on a Mac may not exist on Windows; pick one that does on the settings page. The design is kept in `%APPDATA%\Worship Lyrics\settings.json`.
 
 ## 2. Set up ProPresenter (once)
 
@@ -35,14 +45,14 @@ Worship Lyrics reads the live slide from ProPresenter and turns the song into a 
 If ProPresenter must use a different port, quit the app and start it from Terminal with that port:
 
 ```bash
-open -a "Worship Lyrics" --args --url "http://localhost:8080/?port=NNNN"
+open -a "Worship Lyrics" --args --url "http://localhost:8090/?port=NNNN"
 ```
 
 ## 3. Prepare songs
 
 Most songs work as they are. The lyrics follow the arrangement selected in ProPresenter.
 
-- **Title and blank slides:** name the group or slide label **Title** or **Blank** and it stays out of the lyrics. Empty and disabled slides are skipped too.
+- **Title and blank slides:** name the group **Title**, or label the slide **Title** or **Blank**, and it stays out of the lyrics. Empty and disabled slides are skipped too. A slide with words in a group named Blank is shown.
 - **A different look for one song (optional):** add the line `look: tunnel`, `look: space` or `look: column` to any slide's notes. A saved preset name works too, for example `look: Christmas`. Songs without the line use the main look. More in [Per-song looks](#per-song-looks-from-slide-notes).
 
 ## 4. Each service
@@ -55,7 +65,7 @@ Most songs work as they are. The lyrics follow the arrangement selected in ProPr
 
 Every design setting is on one settings page, with a live preview. Changes reach the screens as you make them, so there are no files to edit.
 
-**To open it:** click **NDI** in the menu bar → **Open Settings Page**. From another computer on the same network, go to `http://<this Mac's IP>:8080/settings.html`.
+**To open it:** click **NDI** in the menu bar → **Open Settings Page**. From another computer on the same network, go to `http://<this Mac's IP>:8090/settings.html`.
 
 | To change… | Use this section |
 |---|---|
@@ -67,6 +77,8 @@ Every design setting is on one settings page, with a live preview. Changes reach
 | How sung and upcoming lines look: how many show, fade, blur | **Previous slides**, **Upcoming slides** |
 | What the screen does on a blank slide | **Blank slides** |
 | How fast it scrolls to the next slide | **Motion** |
+| The song title with its credits, and notes for verses and choruses | **Title and section notes** |
+| How one slide's words change to the next, and words that animate in and out | **Text build-in / build-out** |
 | Depth, swing and twist of the 3D styles | **3D space**, **Zoom tunnel**, **Camera** |
 
 Buttons at the top:
@@ -101,9 +113,9 @@ Everything below is for running from source, building the app, or changing the c
 
 ## Making a release
 
-1. Build the app (see [Building the app](#building-the-app)): `cd ndi-sender && npm install && npm run build`.
+1. Build the app on a Mac and on a Windows PC (see [Building the app](#building-the-app)): `cd ndi-sender && npm install && npm run build`.
 2. Rename `ndi-sender/dist/Worship Lyrics-arm64.zip` to `Worship-Lyrics-arm64.zip` (GitHub turns spaces in file names into dots).
-3. Create a release on GitHub and attach the zip and `docs/Worship Lyrics Setup Guide.pdf`.
+3. Create a release on GitHub and attach the zip, `ndi-sender/dist/Worship-Lyrics-Setup-x64.exe` and `docs/Worship Lyrics Setup Guide.pdf`. The guide is printed from `docs/setup-guide.html` (Chrome or Edge, Letter, no headers and footers); when it changes, print it again first.
 
 The build copies the repo's `settings.json`, if there is one, into the app as its starting design. Delete or move it before building to ship the defaults from `config.js` instead.
 
@@ -115,6 +127,7 @@ The build copies the repo's `settings.json`, if there is one, into the app as it
 | `config.js` | Settings: ProPresenter host and port, font, size, colors, fade, motion, which slides to hide |
 | `settings.html` | The look editor, with a live preview (served by `serve.mjs`) |
 | `settings.json` | The look saved from `settings.html`. It's created on the first save and holds only the values that differ from `config.js` |
+| `effects.js`, `effects/` | Text build-ins, build-outs and 3D styles: the registry, and one file for each. Drop a file in to add one ([how to write one](effects/README.md)) |
 | `mock-data.js` | Two sample songs (original test lyrics) for mock mode |
 | `serve.mjs` | Optional zero-dependency Node server. It serves the page and proxies ProPresenter's API, which avoids browser CORS blocks |
 | `tools/fake-propresenter.mjs` | A fake ProPresenter API for testing the real network path without ProPresenter |
@@ -143,6 +156,8 @@ Pick one in the settings page under **Style**, or with `?style=` in the URL. All
 | `tunnel` | Zoom tunnel: each line starts small in the distance and the camera flies forward to it. The line you just sang flies past the camera |
 
 Each 3D style has its own settings (3D space: depth, swing, drop, turn and tilt; tunnel: distance, drop and twist), and both share the camera lens. The previous and upcoming slide settings apply to every style.
+
+The 3D styles are files in `effects/`, so you can remove them or [add your own](effects/README.md#writing-a-style).
 
 ## Per-song looks (from slide notes)
 
@@ -175,6 +190,12 @@ Open `http://localhost:8080/settings.html`. From another computer on the network
 - previous and upcoming slides, each with the same set of settings: how many show, color, brightness, extra fade per slide, minimum brightness, blur and size. **Copy from upcoming** / **Copy from previous** makes one side match the other in a click
 - blank slides: hide them (the screen dims while one is live), or leave an empty space of a set height in the scroll, so the sung lines move up and the current-slide spot is empty
 - scroll speed
+- between slides of a song: change with the scroll, shift focus (the new line gets bright, sharp and full size together, in its own time), or play the builds on every slide too (the build-out then plays while the next slide builds in, because ProPresenter only reports a slide change once it has happened)
+- long jumps, such as back to a chorus: scroll there, or fade out and in without rushing past the slides in between
+- title slide: scroll it away like a lyric, or show it alone as a title card before the song builds in. The first line is the title and the lines under it are the credits, each with its own size. It applies to slides at the start of a song whose group or label is Title, Judul or Intro (`titlePattern` in `config.js`)
+- section notes (off by default): a small "Bait 2" or "Refrein", or the group name itself, above the first slide of each verse, chorus and bridge
+- number notation (off by default): slides with not angka rows such as `1 2 | 3 . 5 |` keep the spacing from ProPresenter and draw those rows, and the beat lines above them, in the `NotAngka2` font, which must be installed on the computer that shows the lyrics
+- text build-in and build-out (off by default): fade, rise, line reveal, swell or blur, or [your own effect](effects/README.md), by word or by line, with their own times and the delay between pieces. They play when lyrics appear or end: at the start and end of a song, around blank slides, and on a clear. Upcoming slides that already show dimly light up piece by piece; set upcoming slides to 0 to make words appear from nothing. Lite rendering skips builds
 
 With **Live** on (the default), every change reaches the screens as you drag: the app's NDI feed, any OBS or vMix browser source, and any other open lyrics page. They restyle in place, without reloading or losing their place in the song. Turn **Live** off to experiment in the preview only, then click **Apply to output** (or **Revert**).
 
@@ -186,7 +207,7 @@ With **Live** on (the default), every change reaches the screens as you drag: th
 
 Which setting wins: `config.js` < saved look (or the song's [preset from its slide notes](#per-song-looks-from-slide-notes)) < URL parameters. A value set in an output's URL always beats the settings page, for that output only.
 
-Fonts must be installed on the Mac running the app. In Chrome or Edge, **List fonts on this computer** adds every installed font to the menu. Anyone who can reach port 8080 can change the look, so keep the server on a trusted network.
+Fonts must be installed on the Mac running the app. In Chrome or Edge, **List fonts on this computer** adds every installed font to the menu. Anyone who can reach the lyrics server (port 8090 for the app, 8080 for `node serve.mjs`) can change the look, so keep the server on a trusted network.
 
 ## OBS, vMix and NDI
 
@@ -221,7 +242,7 @@ How the page uses them:
 Hidden from the column:
 - Empty slides
 - Disabled slides
-- Slides whose group or label matches `^(title|blank)$`
+- Slides whose group matches `^title$` or whose label matches `^(title|blank)$`
 - The first slide, if `skipFirstSlide: true` (for songs whose title slide has no group or label)
 
 When the operator lands on a hidden slide, the column holds at the nearest earlier line and dims everything (`onHiddenSlide: 'dim'`, or `'hold'` to keep the last line lit). When ProPresenter is cleared, the column fades out (`onClear`).
@@ -255,9 +276,11 @@ Then open `http://localhost:8080/?host=127.0.0.1&port=1025&debug=1`.
    ```
    This makes `ndi-sender/dist/Worship Lyrics-darwin-arm64/Worship Lyrics.app`, and `Worship Lyrics-arm64.zip` next to it. For Intel Macs, use `npm run build -- x64`, or `npm run build -- universal` for one app that runs on both.
 
+**On Windows,** the same two commands make `ndi-sender/dist/Worship-Lyrics-Setup-x64.exe` (the first build downloads electron-builder). If NDI Tools is installed, or `NDI_LIB` is set, that NDI library is copied into the app. Otherwise the app looks for the one in ProPresenter's folder when it runs.
+
 While working on the code, `npm start` in `ndi-sender/` runs it without building.
 
-The app sends `<MACHINE> (Lyrics)` at 1920×1080, 60 fps. If another source on the Mac already uses that name, it waits and takes over when that source stops. If nothing is running on port 8080, it starts its own lyrics server. When a `node serve.mjs` from the repo is already running on port 8080, the app uses that server and the repo's `settings.json`. Otherwise it keeps its look in `~/Library/Application Support/Worship Lyrics/settings.json`. Rebuild after changing the page or `config.js`.
+The app sends `<MACHINE> (Lyrics)` at 1920×1080, 60 fps. If another source on the Mac already uses that name, it waits and takes over when that source stops. If nothing is running on port 8090, it starts its own lyrics server. When a `node serve.mjs --port 8090` from the repo is already running on that port, the app uses that server and the repo's `settings.json`. Otherwise it keeps its look in `~/Library/Application Support/Worship Lyrics/settings.json`. Rebuild after changing the page or `config.js`.
 
 Options go after `npm start --`, for example `npm start -- --url "http://localhost:8080/?style=space" --fps 30`. For the built app, use `open "Worship Lyrics.app" --args --fps 30`:
 

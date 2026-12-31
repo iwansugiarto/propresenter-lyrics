@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- Source of "Worship Lyrics Setup Guide.pdf". Open in Chrome or Edge and print to PDF (Letter, no headers and footers). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Worship Lyrics: setup and use</title>
+<style>
+  @page { size: Letter; margin: 19mm 19mm 18mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Segoe UI", system-ui, sans-serif; color: #6b6b6b; } }
+  body { margin: 0 auto; max-width: 178mm; font: 11pt/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1f1f1f; }
+  h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.2; break-after: avoid; }
+  h1 { font-size: 25pt; margin: 0 0 4pt; }
+  h2 { font-size: 17pt; margin: 22pt 0 7pt; }
+  h3 { font-size: 11.5pt; font-weight: 600; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 6pt 0; }
+  .meta { color: #6b6b6b; margin-bottom: 10pt; }
+  ol, ul { margin: 4pt 0; padding-left: 20pt; }
+  li { margin: 3.5pt 0; break-inside: avoid; }
+  strong { font-weight: 600; }
+  code { font: .9em Consolas, Menlo, monospace; background: #f2f2f2; border-radius: 3px; padding: 1px 4px; white-space: nowrap; }
+  a { color: #0b57a4; text-decoration: none; }
+  table { width: 100%; border-collapse: collapse; margin: 8pt 0 10pt; font-size: 10.5pt; line-height: 1.4; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 8pt; border-bottom: 1px solid #ddd; }
+  th { font-weight: 600; background: #f2f2f2; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+</style>
+</head>
+<body>
+<h1>Worship Lyrics: setup and use</h1>
+<p class="meta">Version 0.2.0 for Mac and Windows</p>
+<p>Worship Lyrics reads the live slide from ProPresenter and turns the song into a smooth scrolling lyrics view. It sends that view back into ProPresenter as a live video feed (NDI) with a transparent background.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li>ProPresenter 7.9.1 or newer, on one of these computers:
+    <ul>
+      <li><strong>Mac</strong> with Apple Silicon (M1 or newer): <code>Worship-Lyrics-arm64.zip</code></li>
+      <li><strong>Windows</strong> 10 or 11, 64-bit (experimental): <code>Worship-Lyrics-Setup-x64.exe</code></li>
+    </ul>
+  </li>
+  <li>The file for your computer, from the latest release:<br><a href="https://github.com/iwansugiarto/propresenter-lyrics/releases/latest">github.com/iwansugiarto/propresenter-lyrics/releases/latest</a></li>
+</ul>
+
+<h2>1. Install the app (once)</h2>
+<h3>On a Mac</h3>
+<ol>
+  <li>Double-click the zip to unzip it. Drag <strong>Worship Lyrics.app</strong> into <strong>Applications</strong>.</li>
+  <li>Open it. macOS blocks it the first time. Go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>.</li>
+  <li>Check the menu bar for <strong>NDI ○</strong>. The app has no window and no Dock icon; that menu bar item is the whole app.</li>
+  <li>To start it automatically: <strong>System Settings → General → Login Items</strong>, add Worship Lyrics.</li>
+</ol>
+<h3>On Windows</h3>
+<ol>
+  <li>Run <strong>Worship-Lyrics-Setup-x64.exe</strong>. It isn’t signed, so Windows may warn you: click <strong>More info → Run anyway</strong>. You don’t need administrator rights.</li>
+  <li>If Windows Firewall asks, allow <strong>private networks</strong>.</li>
+  <li>Look for a <strong>gray dot</strong> in the notification area near the clock. It may be behind the <strong>^</strong> arrow. The app has no window; click the dot for its menu.</li>
+  <li>To start it automatically: click the dot and tick <strong>Start with Windows</strong>.</li>
+</ol>
+
+<h2>2. Set up ProPresenter (once)</h2>
+<ol>
+  <li><strong>Network:</strong> Settings → Network → turn on <strong>Enable Network</strong> and set the port to <strong>57807</strong>.</li>
+  <li><strong>Video input:</strong> Settings → Inputs → Video Inputs → add an <strong>NDI</strong> input. Pick <strong>&lt;this computer’s name&gt; (Lyrics)</strong> and set <strong>Alpha Type</strong> to <strong>Straight</strong>. Name it “Lyrics NDI”.</li>
+  <li><strong>Prop:</strong> make a prop called “Lyrics View”. Add a full-screen <strong>Video Input</strong> object set to Lyrics NDI.</li>
+  <li><strong>Look:</strong> make a look called “Lyrics View”. On the audience screens, turn the <strong>Slide</strong> layer off and <strong>Props</strong> on.</li>
+  <li><strong>Check:</strong> turn on the Lyrics View prop. On a Mac the menu bar item changes to <strong>NDI ● 1</strong>. On Windows the dot turns <strong>green</strong>. Both mean ProPresenter is receiving.</li>
+</ol>
+
+<h2>3. Prepare songs</h2>
+<p>Most songs work as they are. The lyrics follow the arrangement selected in ProPresenter.</p>
+<ul>
+  <li><strong>Title and blank slides:</strong> name the group <strong>Title</strong>, or label the slide <strong>Title</strong> or <strong>Blank</strong>, and it stays out of the lyrics. Empty and disabled slides are skipped too. A slide with words in a group named Blank is shown.</li>
+  <li><strong>A different look for one song (optional):</strong> add the line <code>look: tunnel</code>, <code>look: space</code> or <code>look: column</code> to any slide’s notes. A saved preset name works too, for example <code>look: Christmas</code>. Songs without the line use the main look.</li>
+</ul>
+
+<h2>4. Each service</h2>
+<ol>
+  <li>Open ProPresenter and Worship Lyrics, in either order.</li>
+  <li>Turn on the <strong>Lyrics View</strong> prop and switch to the <strong>Lyrics View</strong> look.</li>
+  <li>Run slides as normal. The lyrics scroll to each new slide, including jumps back to a chorus. Clearing the slide fades them out.</li>
+</ol>
+
+<h2>5. Change the design</h2>
+<p>Every design setting is on one settings page, with a live preview. Changes reach the screens as you make them, so there are no files to edit.</p>
+<p><strong>To open it:</strong> click <strong>NDI</strong> in the menu bar (Mac) or the dot in the notification area (Windows), then <strong>Open Settings Page</strong>. From another computer on the same network, go to <code>http://&lt;this computer’s IP&gt;:8090/settings.html</code>.</p>
+<table>
+  <thead><tr><th>To change…</th><th>Use this section</th></tr></thead>
+  <tbody>
+  <tr><td>Overall style: scrolling column, 3D space or zoom tunnel</td><td>Style</td></tr>
+  <tr><td>Font, size, weight, ALL CAPS, alignment</td><td>Text</td></tr>
+  <tr><td>Where the current line sits, side margins, line width</td><td>Spacing &amp; position</td></tr>
+  <tr><td>Text color, background (transparent or a solid color)</td><td>Colors</td></tr>
+  <tr><td>Shadow behind the text</td><td>Drop shadow</td></tr>
+  <tr><td>How sung and upcoming lines look: how many show, fade, blur</td><td>Previous slides, Upcoming slides</td></tr>
+  <tr><td>What the screen does on a blank slide</td><td>Blank slides</td></tr>
+  <tr><td>How fast it scrolls to the next slide</td><td>Motion</td></tr>
+  <tr><td>The song title with its credits, and notes for verses and choruses</td><td>Title and section notes</td></tr>
+  <tr><td>How one slide’s words change to the next, and words that animate in and out</td><td>Text build-in / build-out</td></tr>
+  <tr><td>Depth, swing and twist of the 3D styles</td><td>3D space, Zoom tunnel, Camera</td></tr>
+  </tbody>
+</table>
+<p>Buttons at the top:</p>
+<ul>
+  <li><strong>Undo / Redo</strong> (⌘Z / ⇧⌘Z on a Mac, Ctrl+Z / Ctrl+Shift+Z on Windows): step back through changes.</li>
+  <li><strong>Save as…</strong> keeps the current design under a name, and <strong>Load</strong> brings it back. That name also works in a song’s notes (<code>look: &lt;name&gt;</code>, see step 3).</li>
+  <li><strong>Revert</strong> throws away changes not yet applied. <strong>All defaults</strong> resets everything.</li>
+  <li><strong>Live</strong> is on by default, so changes go straight to the screens. Turn it off to try things in the preview only, then click <strong>Apply to output</strong>.</li>
+</ul>
+<p>Hover over any setting, or its <strong>?</strong>, to see what it does. Fonts must be installed on the computer running Worship Lyrics, and a font from a Mac may not exist on Windows. Keep the background <strong>Transparent</strong> so the lyrics sit over ProPresenter’s own background.</p>
+
+<h2>If something’s wrong</h2>
+<table>
+  <thead><tr><th style="width:36%">Problem</th><th>Fix</th></tr></thead>
+  <tbody>
+  <tr><td>No “(Lyrics)” source to pick in ProPresenter</td><td>Check that the app is running: <strong>NDI ○</strong> in the menu bar, or the dot in the notification area. If it shows <strong>NDI ⚠</strong> or an amber dot, close the other app sending NDI as “Lyrics”.</td></tr>
+  <tr><td>The feed shows but no lyrics appear</td><td>Check that Enable Network is on with port 57807. Then open the app’s menu and click <strong>Reload Lyrics Page</strong>.</td></tr>
+  <tr><td>The app stays at <strong>NDI ○</strong> or a gray dot</td><td>ProPresenter isn’t using the feed. Check the video input and that the prop is on.</td></tr>
+  <tr><td>A title slide shows up as lyrics</td><td>Name its group or label <strong>Title</strong>.</td></tr>
+  </tbody>
+</table>
+<p class="meta">NDI® is a registered trademark of Vizrt NDI AB.</p>
+</body>
+</html>

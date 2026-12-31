@@ -1,4 +1,5 @@
-// Minimal NDI sender, calling the NDI runtime (libndi.dylib) directly through koffi.
+// Minimal NDI sender, calling the NDI runtime (libndi.dylib, or Processing.NDI.Lib.x64.dll on
+// Windows) directly through koffi.
 // No native module to compile, so it keeps working across Electron upgrades.
 //
 // Only the handful of NDI calls we need: create a sender, send BGRA video frames, count receivers.
@@ -7,17 +8,26 @@ const koffi = require('koffi');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const WIN = process.platform === 'win32';
+const LIB_NAME = WIN ? 'Processing.NDI.Lib.x64.dll' : 'libndi.dylib';
 const LIB_PATHS = [
   process.env.NDI_LIB,
-  path.join(__dirname, 'vendor', 'libndi.dylib'),                  // bundled into the built app
-  '/usr/local/lib/libndi.dylib',                                   // NDI Tools / NDI runtime
-  '/Library/NDI SDK for Apple/lib/macOS/libndi.dylib',              // NDI SDK
-  '/Applications/NDI Video Monitor.app/Contents/Frameworks/libndi.dylib',
+  path.join(__dirname, 'vendor', LIB_NAME),                         // bundled into the built app
+  ...(WIN ? [
+    process.env.NDI_RUNTIME_DIR_V6,                                 // set by NDI Tools / NDI runtime
+    process.env.NDI_RUNTIME_DIR_V5,
+    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Renewed Vision', 'ProPresenter'),   // ProPresenter brings its own copy
+  ].filter(Boolean).map((dir) => path.join(dir, LIB_NAME)) : [
+    '/usr/local/lib/libndi.dylib',                                  // NDI Tools / NDI runtime
+    '/Library/NDI SDK for Apple/lib/macOS/libndi.dylib',             // NDI SDK
+    '/Applications/NDI Video Monitor.app/Contents/Frameworks/libndi.dylib',
+  ]),
 ].filter(Boolean);
 
 function loadNdi() {
-  for (const p of LIB_PATHS) if (fs.existsSync(p)) return { lib: koffi.load(p), path: p };
-  throw new Error('NDI runtime not found. Install NDI Tools (ndi.video/tools) or set NDI_LIB to libndi.dylib.\nLooked in:\n  ' + LIB_PATHS.join('\n  '));
+  const p = LIB_PATHS.find((f) => fs.existsSync(f));
+  if (p) return { lib: koffi.load(p), path: p };
+  throw new Error(`NDI runtime not found. Install NDI Tools (ndi.video/tools) or set NDI_LIB to ${LIB_NAME}.\nLooked in:\n  ` + LIB_PATHS.join('\n  '));
 }
 
 const { lib, path: libPath } = loadNdi();
@@ -78,18 +88,6 @@ const FOURCC_BGRA = fourcc('BGRA') >>> 0;
 const FRAME_FORMAT_PROGRESSIVE = 1;
 const TIMECODE_SYNTHESIZE = 9223372036854775807n; // INT64_MAX: let NDI fill in the timecode
 
-// Chromium hands us premultiplied alpha; NDI wants straight alpha. Accelerate's vImage
-// converts a 1080p frame in well under a millisecond.
-const accel = koffi.load('/System/Library/Frameworks/Accelerate.framework/Frameworks/vImage.framework/vImage');
-const VImageBuffer = koffi.struct('vImage_Buffer', { data: 'uint8_t *', height: 'size_t', width: 'size_t', rowBytes: 'size_t' });
-const vImageUnpremultiply = accel.func('long vImageUnpremultiplyData_RGBA8888(const vImage_Buffer *src, const vImage_Buffer *dest, uint32_t flags)');
-
-function unpremultiply(buf, width, height) {
-  const b = { data: buf, height, width, rowBytes: width * 4 };
-  const err = vImageUnpremultiply(b, b, 0);
-  if (err) throw new Error('vImageUnpremultiplyData_RGBA8888 failed: ' + err);
-}
-
 class NdiSender {
   // clockVideo: NDI paces the sends to the frame rate (each send blocks until the frame's slot).
   // Leave it off when the caller already sends on a steady clock of its own.
@@ -120,4 +118,4 @@ class NdiSender {
   }
 }
 
-module.exports = { NdiSender, unpremultiply, listSources, ndiVersion: () => NDIlib_version(), libPath };
+module.exports = { NdiSender, listSources, ndiVersion: () => NDIlib_version(), libPath };
