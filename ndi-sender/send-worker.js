@@ -68,9 +68,11 @@ while (Atomics.load(ctrl, STOP) === 0) {
       lastCount = count;
     } else torn++;
   }
+  // Timed from the start of the send: sending takes a few ms, which would otherwise push the first
+  // repeat after each movement out by as much.
+  const now = performance.now();
   sender.sendVideo(sending, width, height);
   sent++;
-  const now = performance.now();
   // Repeats keep to a fixed grid (no drift from wake-up delays); real frames restart it.
   lastSend = lastWasRepeat ? Math.max(lastSend + frameMs, now - frameMs) : now;
   if (now - prev > frameMs * 1.75) late++;
