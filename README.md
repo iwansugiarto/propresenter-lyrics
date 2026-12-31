@@ -2,7 +2,7 @@
 
 Worship Lyrics reads the live slide from ProPresenter and turns the song into a smooth scrolling lyrics view. It sends that view back into ProPresenter as a live video feed (NDI) with a transparent background. The live line is bright and sharp, sung lines fade away, and upcoming lines wait below. It follows the operator forward, backward and back to a repeated chorus.
 
-**[Download the latest release](https://github.com/JoshNassar94/propresenter-lyrics/releases/latest)** · **[Setup guide (PDF)](docs/Worship%20Lyrics%20Setup%20Guide.pdf)**
+**[Download the latest release](https://github.com/iwansugiarto/propresenter-lyrics/releases/latest)** · **[Setup guide (PDF)](docs/Worship%20Lyrics%20Setup%20Guide.pdf)**
 
 ![Worship Lyrics following a song in its three styles: scrolling column, 3D space and zoom tunnel](docs/media/demo.gif)
 
@@ -15,7 +15,7 @@ Worship Lyrics reads the live slide from ProPresenter and turns the song into a 
 ## What you need
 
 - A Mac with Apple Silicon (M1 or newer), running ProPresenter 7.9.1 or newer
-- `Worship-Lyrics-arm64.zip` from the [latest release](https://github.com/JoshNassar94/propresenter-lyrics/releases/latest)
+- `Worship-Lyrics-arm64.zip` from the [latest release](https://github.com/iwansugiarto/propresenter-lyrics/releases/latest)
 
 ## 1. Install the app (once)
 
@@ -26,7 +26,7 @@ Worship Lyrics reads the live slide from ProPresenter and turns the song into a 
 
 ### On Windows (experimental)
 
-There is no download yet: [build the installer](#building-the-app) on a Windows 10 or 11 PC (64-bit).
+You need a Windows 10 or 11 PC (64-bit) and `Worship-Lyrics-Setup-x64.exe` from the [latest release](https://github.com/iwansugiarto/propresenter-lyrics/releases/latest).
 
 1. Run **Worship-Lyrics-Setup-x64.exe**. It installs for the current user, without administrator rights. The installer isn't signed, so SmartScreen may warn: **More info → Run anyway**.
 2. If Windows Firewall asks, allow **private networks**.
@@ -113,9 +113,9 @@ Everything below is for running from source, building the app, or changing the c
 
 ## Making a release
 
-1. Build the app (see [Building the app](#building-the-app)): `cd ndi-sender && npm install && npm run build`.
+1. Build the app on a Mac and on a Windows PC (see [Building the app](#building-the-app)): `cd ndi-sender && npm install && npm run build`.
 2. Rename `ndi-sender/dist/Worship Lyrics-arm64.zip` to `Worship-Lyrics-arm64.zip` (GitHub turns spaces in file names into dots).
-3. Create a release on GitHub and attach the zip and `docs/Worship Lyrics Setup Guide.pdf`.
+3. Create a release on GitHub and attach the zip, `ndi-sender/dist/Worship-Lyrics-Setup-x64.exe` and `docs/Worship Lyrics Setup Guide.pdf`.
 
 The build copies the repo's `settings.json`, if there is one, into the app as its starting design. Delete or move it before building to ship the defaults from `config.js` instead.
 
