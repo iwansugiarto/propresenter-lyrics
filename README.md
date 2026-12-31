@@ -45,7 +45,7 @@ It uses the NDI library that comes with ProPresenter, so there is nothing else t
 If ProPresenter must use a different port, quit the app and start it from Terminal with that port:
 
 ```bash
-open -a "Worship Lyrics" --args --url "http://localhost:8080/?port=NNNN"
+open -a "Worship Lyrics" --args --url "http://localhost:8090/?port=NNNN"
 ```
 
 ## 3. Prepare songs
@@ -65,7 +65,7 @@ Most songs work as they are. The lyrics follow the arrangement selected in ProPr
 
 Every design setting is on one settings page, with a live preview. Changes reach the screens as you make them, so there are no files to edit.
 
-**To open it:** click **NDI** in the menu bar → **Open Settings Page**. From another computer on the same network, go to `http://<this Mac's IP>:8080/settings.html`.
+**To open it:** click **NDI** in the menu bar → **Open Settings Page**. From another computer on the same network, go to `http://<this Mac's IP>:8090/settings.html`.
 
 | To change… | Use this section |
 |---|---|
@@ -207,7 +207,7 @@ With **Live** on (the default), every change reaches the screens as you drag: th
 
 Which setting wins: `config.js` < saved look (or the song's [preset from its slide notes](#per-song-looks-from-slide-notes)) < URL parameters. A value set in an output's URL always beats the settings page, for that output only.
 
-Fonts must be installed on the Mac running the app. In Chrome or Edge, **List fonts on this computer** adds every installed font to the menu. Anyone who can reach port 8080 can change the look, so keep the server on a trusted network.
+Fonts must be installed on the Mac running the app. In Chrome or Edge, **List fonts on this computer** adds every installed font to the menu. Anyone who can reach the lyrics server (port 8090 for the app, 8080 for `node serve.mjs`) can change the look, so keep the server on a trusted network.
 
 ## OBS, vMix and NDI
 
@@ -280,7 +280,7 @@ Then open `http://localhost:8080/?host=127.0.0.1&port=1025&debug=1`.
 
 While working on the code, `npm start` in `ndi-sender/` runs it without building.
 
-The app sends `<MACHINE> (Lyrics)` at 1920×1080, 60 fps. If another source on the Mac already uses that name, it waits and takes over when that source stops. If nothing is running on port 8080, it starts its own lyrics server. When a `node serve.mjs` from the repo is already running on port 8080, the app uses that server and the repo's `settings.json`. Otherwise it keeps its look in `~/Library/Application Support/Worship Lyrics/settings.json`. Rebuild after changing the page or `config.js`.
+The app sends `<MACHINE> (Lyrics)` at 1920×1080, 60 fps. If another source on the Mac already uses that name, it waits and takes over when that source stops. If nothing is running on port 8090, it starts its own lyrics server. When a `node serve.mjs --port 8090` from the repo is already running on that port, the app uses that server and the repo's `settings.json`. Otherwise it keeps its look in `~/Library/Application Support/Worship Lyrics/settings.json`. Rebuild after changing the page or `config.js`.
 
 Options go after `npm start --`, for example `npm start -- --url "http://localhost:8080/?style=space" --fps 30`. For the built app, use `open "Worship Lyrics.app" --args --fps 30`:
 
