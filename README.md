@@ -59,7 +59,7 @@ Most songs work as they are. The lyrics follow the arrangement selected in ProPr
 
 1. Open ProPresenter and Worship Lyrics, in either order.
 2. Turn on the **Lyrics View** prop and switch to the **Lyrics View** look.
-3. Run slides as normal. The lyrics scroll to each new slide, including jumps back to a chorus. Clearing the slide fades them out.
+3. Run slides as normal. The lyrics scroll to each new slide, including jumps back to a chorus. Clearing the slide, or going to a slide without words, fades them out.
 
 ## 5. Change the design
 
@@ -188,7 +188,7 @@ Open `http://localhost:8080/settings.html`. From another computer on the network
 - current slide color and background (transparent or solid)
 - drop shadow: softness, strength, offset and color
 - previous and upcoming slides, each with the same set of settings: how many show, color, brightness, extra fade per slide, minimum brightness, blur and size. **Copy from upcoming** / **Copy from previous** makes one side match the other in a click
-- blank slides: hide them (the screen dims while one is live), or leave an empty space of a set height in the scroll, so the sung lines move up and the current-slide spot is empty
+- blank slides: clear the screen while one is live (default), keep the lyrics around it on screen but dimmed, or leave an empty space of a set height in the scroll, so the sung lines move up and the current-slide spot is empty
 - scroll speed
 - between slides of a song: change with the scroll, shift focus (the new line gets bright, sharp and full size together, in its own time), or play the builds on every slide too (the build-out then plays while the next slide builds in, because ProPresenter only reports a slide change once it has happened)
 - long jumps, such as back to a chorus: scroll there, or fade out and in without rushing past the slides in between
@@ -245,7 +245,7 @@ Hidden from the column:
 - Slides whose group matches `^title$` or whose label matches `^(title|blank)$`
 - The first slide, if `skipFirstSlide: true` (for songs whose title slide has no group or label)
 
-When the operator lands on a hidden slide, the column holds at the nearest earlier line and dims everything (`onHiddenSlide: 'dim'`, or `'hold'` to keep the last line lit). When ProPresenter is cleared, the column fades out (`onClear`).
+When the operator lands on a slide without words, the lyrics fade out until the next words (`blankSlides: 'clear'`). On other hidden slides, such as titles, the column holds at the nearest earlier line and dims everything (`onHiddenSlide: 'dim'`, or `'hold'` to keep the last line lit). When ProPresenter is cleared, the column fades out (`onClear`).
 
 ## Connection modes
 

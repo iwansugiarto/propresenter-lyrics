@@ -273,6 +273,7 @@ const view = {
   dimAll: true,      // true when the current slide is hidden (blank/title)
   lookTag: '',       // "look: …" from the song's slide notes
   titles: 0,         // how many slides at the start are the song's title
+  off: false,        // true while ProPresenter is cleared: nothing may bring the lyrics back until a slide is live
   jump: null,        // { fresh, timer } while a move that doesn't scroll is under way
   pres: null,        // the presentation on screen (to rebuild it when settings change)
 };
@@ -517,12 +518,13 @@ function cancelJump() {
   return was;
 }
 
-/** The slide was cleared: the live words build out while the stage fades. */
-function clearStage() {
+/** Nothing to sing (a clear or a blank slide): the live words build out while the stage fades.
+    `now`: what's on the stage was never shown, so don't let it flash by. */
+function clearStage(now = false) {
   if (stage.classList.contains('cleared')) return;
   const ln = view.lines[view.lineIndex];
-  let ms = 600;
-  if (effectFor('out') && ln && ln.on && ln.pieces.length) {
+  let ms = now ? 0 : 600;
+  if (!now && effectFor('out') && ln && ln.on && ln.pieces.length) {
     ms = Math.max(ms, buildTotal(ln));
     runBuild(ln, 'out', 0);
   }
@@ -636,18 +638,35 @@ function goTo(flatIndex, opts = {}) {
   if (view.swapping) return;           // applied once the new song is built
   if (!view.lines.length) { if (C.onClear === 'fade') clearStage(); return; }
   const m = view.flatToLine[flatIndex];
+  const live = view.slides[flatIndex];
+  const blank = C.blankSlides === 'clear' && C.onHiddenSlide !== 'hold' && (opts.hidden || (!!live && !live.text));
+  if (view.off || blank) {             // cleared, or a slide without words: an empty screen
+    clearStage(!!opts.instant);
+    if (m) view.lineIndex = m.line;
+    return;
+  }
   let lineIndex, hidden;
   if (!m) { lineIndex = view.lineIndex; hidden = true; }      // index out of range (presentation edited?)
   else { lineIndex = m.line; hidden = !m.exact; }
   // the live slide has no lyrics (blank): dim, unless that blank is kept as space (then it is the current line)
   if (opts.hidden && !(m && m.exact && view.lines[m.line].spacer)) hidden = true;
   if (hidden && C.onHiddenSlide === 'hold') hidden = false;
-  const fresh = !!opts.fresh || stage.classList.contains('cleared');
+  const wasCleared = stage.classList.contains('cleared');
+  const fresh = !!opts.fresh || wasCleared;
+  // the screen is empty: go straight to the new line, so the one before the clear isn't seen scrolling away
+  const unseen = wasCleared && !opts.instant && Number(getComputedStyle(stage).opacity) < 0.05;
   stage.style.removeProperty('--clear-ms');
   stage.classList.remove('cleared');
   const prev = view.lineIndex;
   view.lineIndex = lineIndex;
   view.dimAll = hidden;
+  if (unseen && !view.jump) {
+    column.classList.add('still');
+    layout(true, 1, true);
+    void column.offsetHeight;
+    column.classList.remove('still');
+    return;
+  }
   const card = cardSlides(), from = view.lines[prev], to = view.lines[lineIndex];
   if (!opts.instant && !fresh && !view.jump && from && to && from !== to) {
     const leavesCard = (from.flat < card) !== (to.flat < card);
@@ -794,9 +813,12 @@ const sink = {
   // slide's words { text, next } so the right line is found even when an arrangement is in use
   index(flat, uuid, live) {
     if (flat == null) {
-      if (C.onClear === 'fade') clearStage();
+      // ProPresenter can still report the song as active after a clear, and it is read again every few
+      // seconds: remember the clear, so that doesn't bring the words back
+      if (C.onClear === 'fade') { view.off = true; clearStage(); }
       return;
     }
+    view.off = false;
     pendingIndex = flat; pendingUuid = uuid || view.uuid; pendingLive = live || null;
     if (uuid && uuid !== view.uuid) { source.loadPresentation && source.loadPresentation(uuid); return; }
     const where = resolveLive(view.slides, flat, live);

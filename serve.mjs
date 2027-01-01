@@ -62,7 +62,7 @@ const ALLOWED = {
   notation: str(/^(on|off)$/), notationFont: str(/^[\w\s"',.\-]{1,200}$/),
   titleSize: num(0.1, 5), creditSize: num(0.1, 5), creditOpacity: num(0, 1),
   buildInMs: num(0, 10000), buildOutMs: num(0, 10000), buildStagger: num(0, 5000),
-  blankSlides: str(/^(hide|space)$/), blankHeight: str(LENGTH),
+  blankSlides: str(/^(clear|hide|space)$/), blankHeight: str(LENGTH),
   style: str(/^[a-z][a-z0-9-]{0,39}$/),
   tunnelDepth: num(0, 5000), tunnelDrop: num(-500, 500), tunnelTwist: num(-180, 180),
   spaceDepth: num(0, 1000), spaceSpread: num(-500, 500), spaceRise: num(-500, 500), spaceTurn: num(-180, 180),

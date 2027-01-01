@@ -116,9 +116,10 @@ window.LYRICS_CONFIG = {
   buildBy: 'word',       // word | line: the pieces that move one after another (reveal always goes by line)
   buildStagger: 35,      // delay between one piece and the next (ms)
 
-  // Blank slides (no words): 'hide' skips them; 'space' leaves an empty gap in the scroll, so when a
+  // Blank slides (no words): 'clear' empties the screen while one is live; 'hide' skips them and keeps the
+  // lyrics around it on screen, dimmed; 'space' leaves an empty gap in the scroll, so when a
   // blank slide is live the sung lines move up and nothing sits on the current-slide spot
-  blankSlides: 'hide',
+  blankSlides: 'clear',
   blankHeight: '2em',    // height of that gap ('space' only), relative to the text size
 
   // Which ProPresenter slides to hide
@@ -128,7 +129,7 @@ window.LYRICS_CONFIG = {
   hideLabelPattern: '^(title|blank)$',   // regex (case-insensitive) on the slide label
   skipFirstSlide: false,                 // set true if your songs start with an unlabeled title slide
 
-  // When the operator lands on a hidden slide (blank/title):
+  // When the operator lands on a hidden slide (a title, or a blank one with blankSlides 'hide'):
   //   'dim'  = keep position, dim everything   'hold' = keep last slide highlighted
   onHiddenSlide: 'dim',
   // When ProPresenter is cleared (no active slide): 'fade' the whole column out, or 'hold'
