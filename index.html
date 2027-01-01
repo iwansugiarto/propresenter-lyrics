@@ -318,19 +318,24 @@ const sameText = (a, b) => a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\
  * groups without the arrangement, so the two counts differ whenever an arrangement is in use.
  * `live` ({ text, next } from /v1/status/slide) lets us find the slide by its words instead.
  * Returns { flat, hidden }; hidden means the live slide has no lyrics (keep position, dim everything).
+ * ProPresenter can also leave the number out (`ppIndex` null) while a slide is live. Then the words are all
+ * there is to go by, and `lost` means they aren't in this song.
  */
 function resolveLive(slides, ppIndex, live, exact = view.arranged) {
-  // With the arrangement known, ProPresenter's number points straight at the slide: no guessing needed.
-  if (exact && slides[ppIndex]) return { flat: ppIndex, hidden: false };
-  if (!live || live.text == null || !slides.length) return { flat: ppIndex, hidden: false };
+  // With the arrangement known, ProPresenter's number points straight at the slide: no guessing needed. But when
+  // another song goes live, its first number can still be the previous song's. The words are right by then, so a
+  // number that disagrees with them has to wait its turn.
+  const unnumbered = ppIndex == null, words = cleanText(live && live.text);
+  if (!unnumbered && exact && slides[ppIndex] && (!words || sameText(slides[ppIndex].text, words))) return { flat: ppIndex, hidden: false };
+  if (!live || live.text == null || !slides.length) return { flat: ppIndex ?? 0, hidden: false, lost: unnumbered };
   const text = cleanText(live.text), next = cleanText(live.next);
-  if (slides[ppIndex] && sameText(slides[ppIndex].text, text)) return { flat: ppIndex, hidden: !text };
+  if (!unnumbered && slides[ppIndex] && sameText(slides[ppIndex].text, text)) return { flat: ppIndex, hidden: !text };
   // A blank slide has no words to find, and jumping to some other blank (often the song's last slide)
   // would scroll far away. Stay on the line just sung and dim it.
   if (!text) return { flat: view.flatIndex ?? 0, hidden: true };
   const hits = [];
   slides.forEach((s, i) => { if (sameText(s.text, text)) hits.push(i); });
-  if (!hits.length) return { flat: ppIndex, hidden: false };
+  if (!hits.length) return unnumbered ? { flat: view.flatIndex ?? 0, hidden: false, lost: true } : { flat: ppIndex, hidden: false };
   // repeated words (a chorus listed twice): prefer the copy followed by the same next slide, then the nearest
   const byNext = next ? hits.filter((i) => slides.slice(i + 1).some((s) => s.text) &&
     sameText(slides.slice(i + 1).find((s) => s.text).text, next)) : [];
@@ -534,6 +539,9 @@ function clearStage(now = false) {
   stage.classList.add('cleared');
 }
 
+/** What tells one song from another. ProPresenter sends some presentations without an id: use their file then. */
+const songKey = (pres) => pres.id?.uuid || pres.presentation_path || null;
+
 /** Build the column for a presentation (ProPresenter /v1/presentation/{uuid} shape). */
 function renderPresentation(pres, ppIndex, live) {
   const slides = [];
@@ -546,19 +554,21 @@ function renderPresentation(pres, ppIndex, live) {
   const arranged = !!groups.arranged;
   view.titles = titleRe ? slides.findIndex((s) => !titleRe.test(s.group.trim()) && !titleRe.test(s.label.trim())) : 0;
   if (view.titles < 0) view.titles = 0;               // nothing but title slides: not a song
-  const where = ppIndex == null ? null : resolveLive(slides, ppIndex, live, arranged);
+  const byWords = ppIndex == null && !!live;
+  const where = ppIndex == null && !live ? null : resolveLive(slides, ppIndex, live, arranged);
+  if (byWords) view.off = !!where.lost && C.onClear === 'fade';
   const flatIndex = where ? where.flat : null;
 
   const lookTag = songLookTag(pres);
-  const sameContent = view.uuid === pres.id?.uuid && lookTag === view.lookTag &&
+  const sameContent = view.uuid === songKey(pres) && lookTag === view.lookTag &&
     JSON.stringify(slides) === JSON.stringify(view.slides);
   view.arranged = arranged;
   if (sameContent) { if (where) goTo(where.flat, { hidden: where.hidden }); return; }
 
-  const isNewSong = view.uuid !== pres.id?.uuid;
+  const isNewSong = view.uuid !== songKey(pres);
   view.pres = pres;
   view.arranged = arranged;
-  view.uuid = pres.id?.uuid || null;
+  view.uuid = songKey(pres);
   view.slides = slides;
   view.lookTag = lookTag;
   view.flatIndex = flatIndex ?? (isNewSong ? 0 : view.flatIndex);
@@ -619,7 +629,8 @@ function rebuildColumn() {
   if (!view.pres) return;
   view.slides = [];                    // forces a rebuild in renderPresentation
   const mine = pendingUuid === view.uuid;
-  renderPresentation(view.pres, mine ? pendingIndex : view.flatIndex, mine ? pendingLive : null);
+  if (pendingWords) renderPresentation(view.pres, null, pendingLive);
+  else renderPresentation(view.pres, mine ? pendingIndex : view.flatIndex, mine ? pendingLive : null);
 }
 
 function clearPresentation() {
@@ -805,13 +816,24 @@ if (document.fonts) document.fonts.ready.then(() => layout(true));
 /** Called by either source. */
 const sink = {
   presentation(pres) {               // full presentation object, or null
-    if (!pres || !pres.groups) { pendingIndex = null; clearPresentation(); return; }
+    if (!pres || !pres.groups) { pendingIndex = null; pendingWords = false; clearPresentation(); return; }
+    if (pendingWords) { renderPresentation(pres, null, pendingLive); return; }
     const mine = pendingUuid === pres.id?.uuid;
     renderPresentation(pres, mine ? pendingIndex : null, mine ? pendingLive : null);
   },
   // ProPresenter's slide number + presentation uuid (null when cleared), and optionally the live
-  // slide's words { text, next } so the right line is found even when an arrangement is in use
+  // slide's words { text, next } so the right line is found even when an arrangement is in use.
+  // No number but words: a slide is live that ProPresenter gave no number, so go by its words.
   index(flat, uuid, live) {
+    pendingWords = flat == null && !!live;
+    if (pendingWords) {
+      pendingIndex = null; pendingUuid = null; pendingLive = live;
+      const where = resolveLive(view.slides, null, live);
+      view.off = !!where.lost && C.onClear === 'fade';
+      goTo(where.flat, { hidden: where.hidden });
+      if (where.lost && source.loadActive) source.loadActive();     // another song went live
+      return;
+    }
     if (flat == null) {
       // ProPresenter can still report the song as active after a clear, and it is read again every few
       // seconds: remember the clear, so that doesn't bring the words back
@@ -825,7 +847,7 @@ const sink = {
     goTo(where.flat, { hidden: where.hidden });
   },
 };
-let pendingIndex = null, pendingUuid = null, pendingLive = null;
+let pendingIndex = null, pendingUuid = null, pendingLive = null, pendingWords = false;
 let source;
 
 /* ----- ProPresenter 7 network API ----- */
@@ -914,6 +936,20 @@ class ProPresenter {
     } finally { this.loadingUuid = null; }
   }
 
+  async loadActive() {
+    try { this.onActive(await this.get('/v1/presentation/active')); } catch { /* the next refresh gets it */ }
+  }
+
+  /** ProPresenter sends no slide number after a clear, but also (seen on 22.1) for some slides that are live:
+      a presentation it sends without an id, or parts of a song. The slide layer tells the two apart. */
+  async unnumbered() {
+    const [st, layers] = await Promise.all([
+      this.get('/v1/status/slide').catch(() => null), this.get('/v1/status/layers').catch(() => null)]);
+    const cur = (st && st.current) || {}, on = !!(layers && layers.slide);
+    return { key: on + ' ' + (cur.uuid || '') + ' ' + (cur.text || ''),
+      live: on ? { text: cur.text || '', next: (st && st.next && st.next.text) || '' } : null };
+  }
+
   async onIndex(data) {
     if (!data) return;
     this.indexAt = performance.now();
@@ -921,7 +957,13 @@ class ProPresenter {
     this.lastFlat = pi ? Number(pi.index) : null;
     this.lastUuid = pi && pi.presentation_id ? pi.presentation_id.uuid : null;
     const seq = ++this.indexSeq;
-    if (!pi) { sink.index(null); return; }
+    if (!pi) {
+      const now = await this.unnumbered();
+      if (seq !== this.indexSeq) return;
+      this.lastKey = now.key;
+      sink.index(null, null, now.live);
+      return;
+    }
     // The slide number counts the selected arrangement; the live slide's words let us place it exactly.
     let live = null;
     try {
@@ -967,6 +1009,10 @@ class ProPresenter {
         const flat = pi ? Number(pi.index) : null;
         const uuid = pi && pi.presentation_id && pi.presentation_id.uuid;
         if ((flat !== this.lastFlat || uuid !== this.lastUuid) && !(this.indexAt > sent)) this.onIndex(idx);
+        else if (!pi && !(this.indexAt > sent)) {       // no number to compare: watch the slide itself
+          const now = await this.unnumbered();
+          if (now.key !== this.lastKey && !(this.indexAt > sent)) this.onIndex(idx);
+        }
         if (++tick % Math.max(1, Math.round(3000 / C.pollMs)) === 0) {  // pick up slide edits
           const sentA = performance.now();
           const active = await this.get('/v1/presentation/active');
@@ -1012,7 +1058,7 @@ class ProPresenter {
     for (;;) {
       const idx = await this.get('/v1/presentation/slide_index', 5000);   // throws on disconnect -> reconnect
       reportLink('connected');
-      const key = JSON.stringify(idx);
+      const key = idx && idx.presentation_index ? JSON.stringify(idx) : (await this.unnumbered()).key;
       if (key !== lastIdx) { lastIdx = key; this.onIndex(idx); }
       if (++tick % Math.max(1, Math.round(3000 / C.pollMs)) === 0) {
         this.onActive(await this.get('/v1/presentation/active').catch(() => null)); // pick up edits
