@@ -172,6 +172,9 @@ function onBitmapPaint(_e, _dirty, image) {
 function createWindow() {
   win = new BrowserWindow({
     width: OPT.width, height: OPT.height, show: false, frame: false, transparent: true,
+    // Without a minimum, Windows shrinks the window to the screen minus the taskbar when the screen
+    // isn't larger than the output (1920x1032 on a 1080p screen), and every frame gets skipped.
+    minWidth: OPT.width, minHeight: OPT.height,
     backgroundColor: '#00000000', useContentSize: true,
     webPreferences: {
       offscreen: OPT.capture === 'texture' ? { useSharedTexture: true, sharedTexturePixelFormat: 'argb' } : true,
